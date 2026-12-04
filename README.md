@@ -14,7 +14,7 @@ Then open <http://localhost:8000>.
 
 ## Amplify hosting
 
-The connected Amplify Gen 3 app is `babas-corner-site` in `ap-southeast-2`. Its production URL is <https://babas-corner-site.amplify.app>. Amplify's current build settings run `npm install` and `npm run build`, with `dist` as the output directory. The build script copies the static site files into `dist` without adding runtime dependencies.
+The connected Amplify Gen 3 app is `babascorner` in `ap-southeast-2`. Its production URL is <https://babascorner.amplify.app>. Amplify's build settings run `npm install` and `npm run build`, with `dist` as the output directory. The build script copies the static site files into `dist` without adding runtime dependencies.
 
 ## Content notes
 
