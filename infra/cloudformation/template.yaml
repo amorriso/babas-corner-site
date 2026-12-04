@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Manage the existing Baba's Corner Amplify app and its public production branch.
+
+Resources:
+  SiteApp:
+    Type: AWS::Amplify::App
+    DeletionPolicy: Retain
+    Properties:
+      Name: babas-corner-site
+      Repository: https://github.com/amorriso/babas-corner-site
+      Platform: WEB
+
+  ProductionBranch:
+    Type: AWS::Amplify::Branch
+    DeletionPolicy: Retain
+    Properties:
+      AppId: !GetAtt SiteApp.AppId
+      BranchName: main
+      DisplayName: babascornerkew
+      EnableAutoBuild: true
+      Stage: PRODUCTION
+
+Outputs:
+  WebsiteUrl:
+    Description: Public Amplify URL for the production branch.
+    Value: !Sub 'https://babascornerkew.${SiteApp.DefaultDomain}'
+  AmplifyAppId:
+    Description: Amplify app ID.
+    Value: !GetAtt SiteApp.AppId
