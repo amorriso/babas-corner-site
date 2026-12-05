@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Optional AWS Amplify Gen 3 hosting for Baba's Corner. Hosting is off by default.
+
+Parameters:
+  HostingEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Set true to create the public Amplify app; false removes it and takes the site offline.
+
+Conditions:
+  CreateHosting: !Equals [!Ref HostingEnabled, 'true']
+
+Resources:
+  ProductionExecutionRole:
+    Type: AWS::IAM::Role
+    Condition: CreateHosting
+    Properties:
+      RoleName: babascorner-amplifygen3-production
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: amplifygen3.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/babascorner/environment/*
+      Tags:
+        - Key: Project
+          Value: babas-corner-site
+        - Key: Environment
+          Value: production
+
+  PreviewExecutionRole:
+    Type: AWS::IAM::Role
+    Condition: CreateHosting
+    Properties:
+      RoleName: babascorner-amplifygen3-preview
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: amplifygen3.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/babascorner/environment/*
+      Tags:
+        - Key: Project
+          Value: babas-corner-site
+        - Key: Environment
+          Value: preview
+
+  BabaCornerHosting:
+    Type: AWS::AmplifyGen3::App
+    Condition: CreateHosting
+    Properties:
+      AppName: babascorner
+      SourceConfig:
+        GitHubSource:
+          RepositoryUrl: https://github.com/amorriso/babas-corner-site
+          ProductionBranch: main
+      Web:
+        BuildConfig:
+          InstallCommand: npm install
+          BuildCommand: npm run build
+          OutputDirectory: dist
+      ProductionEnvironment:
+        EnvironmentRoleArn: !GetAtt ProductionExecutionRole.Arn
+        EnvironmentRolePermissionMode: SCOPED
+        GradualRolloutConfig:
+          PresetConfig:
+            Preset: ALL_AT_ONCE
+      PreviewEnvironment:
+        EnvironmentRoleArn: !GetAtt PreviewExecutionRole.Arn
+        EnvironmentRolePermissionMode: SCOPED
+      Tags:
+        - Key: Project
+          Value: babas-corner-site
+
+Outputs:
+  HostingEnabled:
+    Description: Whether the public Amplify app is managed by this stack.
+    Value: !Ref HostingEnabled
+  AppArn:
+    Condition: CreateHosting
+    Description: Amplify Gen 3 app ARN.
+    Value: !GetAtt BabaCornerHosting.AppArn
